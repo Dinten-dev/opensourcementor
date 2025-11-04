@@ -1,0 +1,124 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+pip-wheel-metadata/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# Virtual Environment
+venv/
+ENV/
+env/
+.venv
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*.sublime-project
+*.sublime-workspace
+.DS_Store
+
+# Environment & Secrets
+.env
+.env.local
+.env.*.local
+*.key
+*.pem
+credentials.json
+secrets/
+
+# Uploads & Temporary Files
+/tmp/
+/temp/
+uploads/
+mentor_bot_uploads/
+*.pid
+*.log
+
+# Docker/Container
+.dockerignore
+*.tar
+*.tar.gz
+.docker/
+
+# Database
+*.db
+*.sqlite
+*.sqlite3
+db.sqlite3
+
+# Node (if using build tools)
+node_modules/
+package-lock.json
+dist/
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Cache
+.cache/
+.pytest_cache/
+.mypy_cache/
+
+# Temporary
+*.tmp
+*.bak
+*.swp
+*~
+.temp/
+
+# IDE specific
+.project
+.pydevproject
+.settings/
+*.sublime-project
+
+# Test coverage
+.coverage
+htmlcov/
+
+# Pre-commit
+.pre-commit-config.yaml
+
+# Local development
+local_config.py
+debug.py
+
+# Uploaded files (shouldn't commit)
+/uploads/
+/static/uploads/
+
+# Build artifacts
+*.whl
+dist/
+build/
+
+# Backup files
+*.backup
+*.orig
+*.bkp
+
+# Keep .env.example but not .env
+!.env.example

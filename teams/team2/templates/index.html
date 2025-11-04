@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <title>MentorBot</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    :root{
+      --bg:#f5f5f7; --card:#fff; --text:#1d1d1f; --muted:#6e6e73; --tint:#0a84ff; --border:#e5e5ea;
+      --radius:14px;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; padding:24px; background:var(--bg); color:var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+    }
+    .app{
+      display:grid; grid-template-columns: 1fr 360px; gap:20px; max-width:1200px; margin:0 auto;
+    }
+    .card{
+      background:var(--card); border:1px solid var(--border); border-radius:var(--radius);
+      box-shadow:0 1px 3px rgba(0,0,0,0.06); overflow:hidden;
+    }
+    .header{display:flex; align-items:center; justify-content:space-between; padding:14px 16px; border-bottom:1px solid var(--border)}
+    .title{font-size:17px; font-weight:600}
+    .muted{color:var(--muted); font-size:12px}
+    /* Left column */
+    .left{display:flex; flex-direction:column; gap:16px}
+    .chat{
+      height:60vh; display:flex; flex-direction:column;
+    }
+    .chat-body{
+      flex:1; overflow-y:auto; padding:14px 16px; font-size:14px; line-height:1.45;
+    }
+    .msg{margin:10px 0}
+    .msg.user{color:var(--tint); font-weight:600}
+    .msg.bot{color:#2c2c2e}
+    .chat-footer{
+      border-top:1px solid var(--border); padding:10px; display:flex; gap:8px;
+    }
+    .field{
+      flex:1; border:1px solid var(--border); border-radius:12px; padding:10px 12px; font-size:14px;
+      outline:none;
+    }
+    .btn{
+      appearance:none; border:0; background:var(--tint); color:white; padding:10px 14px; border-radius:12px; font-weight:600; cursor:pointer;
+    }
+    .btn.ghost{background:#fff; color:var(--tint); border:1px solid var(--tint)}
+    /* Upload */
+    .upload{display:flex; gap:8px; padding:12px; align-items:center}
+    input[type="file"]{font-size:13px}
+    /* Right column: Roadmap */
+    .right{display:flex; flex-direction:column; gap:16px}
+    .roadmap{
+      height:78vh; display:flex; flex-direction:column;
+    }
+    .roadmap-body{flex:1; overflow-y:auto; padding:12px 14px}
+    .step{
+      display:flex; gap:10px; align-items:flex-start; padding:10px; border:1px solid var(--border);
+      border-radius:12px; margin-bottom:10px; background:#fafafa;
+    }
+    .step .icon{font-size:18px; width:22px; text-align:center; line-height:22px}
+    .step .content{flex:1}
+    .step .title{font-size:14px; font-weight:600; margin:0 0 4px}
+    .step .desc{font-size:12px; color:var(--muted); margin:0}
+    .step .check{
+      appearance:none; width:18px; height:18px; border:1.5px solid var(--tint); border-radius:6px; margin-top:2px; cursor:pointer; position:relative;
+      background:white;
+    }
+    .step .check:checked{background:var(--tint)}
+    .step .check:checked::after{
+      content:""; position:absolute; left:5px; top:2px; width:5px; height:9px; border:2px solid #fff; border-left:0; border-top:0; transform:rotate(45deg);
+    }
+    .roadmap-footer{
+      border-top:1px solid var(--border); padding:10px; display:flex; gap:8px; justify-content:space-between;
+    }
+    .small{font-size:12px}
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- LEFT: Chat + Upload -->
+    <div class="left">
+      <div class="card">
+        <div class="header">
+          <div class="title">MentorBot</div>
+          <div class="muted" id="fileStatus">kein Dokument</div>
+        </div>
+        <div class="upload">
+          <input id="file-input" type="file" accept=".pdf,.txt,.py,.md" />
+          <button class="btn ghost" id="upload-btn">Upload</button>
+          <button class="btn ghost" id="summarize-btn" title="Roadmap neu generieren">Roadmap neu</button>
+        </div>
+        <div class="chat">
+          <div id="chatbox" class="chat-body"></div>
+          <div class="chat-footer">
+            <input id="user-input" class="field" placeholder="Frage eingeben…" />
+            <button class="btn" id="send-btn">Senden</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: Roadmap -->
+    <div class="right">
+      <div class="card roadmap">
+        <div class="header">
+          <div class="title">Roadmap</div>
+          <div class="muted small" id="roadmapMeta">0 Schritte</div>
+        </div>
+        <div id="roadmap" class="roadmap-body"></div>
+        <div class="roadmap-footer">
+          <button class="btn ghost" id="clearChecks">Haken löschen</button>
+          <span class="muted small">Checkmarks werden lokal gespeichert</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // --- Storage keys
+    let currentDocKey = null; // wird nach Upload auf Dateiname gesetzt
+
+    const chatbox = document.getElementById('chatbox');
+    const fileInput = document.getElementById('file-input');
+    const uploadBtn = document.getElementById('upload-btn');
+    const summarizeBtn = document.getElementById('summarize-btn');
+    const sendBtn = document.getElementById('send-btn');
+    const userInput = document.getElementById('user-input');
+    const fileStatus = document.getElementById('fileStatus');
+    const roadmapEl = document.getElementById('roadmap');
+    const roadmapMeta = document.getElementById('roadmapMeta');
+    const clearChecksBtn = document.getElementById('clearChecks');
+
+    function appendMsg(role, text){
+      const el = document.createElement('div');
+      el.className = 'msg ' + (role === 'user' ? 'user' : 'bot');
+      el.textContent = (role === 'user' ? 'Du: ' : 'Bot: ') + text;
+      chatbox.appendChild(el);
+      chatbox.scrollTop = chatbox.scrollHeight;
+    }
+
+    function roadmapStorageKey(){
+      return currentDocKey ? `roadmap_checks_${currentDocKey}` : `roadmap_checks_default`;
+    }
+
+    function loadChecks(){
+      try{ return JSON.parse(localStorage.getItem(roadmapStorageKey())||'{}'); } catch{ return {}; }
+    }
+    function saveChecks(map){ localStorage.setItem(roadmapStorageKey(), JSON.stringify(map)); }
+
+    function renderRoadmap(steps){
+      roadmapEl.innerHTML = '';
+      const checks = loadChecks();
+      steps.forEach((s, idx)=>{
+        const row = document.createElement('div');
+        row.className = 'step';
+        row.innerHTML = `
+          <div class="icon">${s.icon || '🧩'}</div>
+          <div class="content">
+            <p class="title">${s.title || 'Schritt'}</p>
+            <p class="desc">${s.description || ''}</p>
+          </div>
+        `;
+        const chk = document.createElement('input');
+        chk.type = 'checkbox';
+        chk.className = 'check';
+        const key = String(idx);
+        chk.checked = !!checks[key];
+        chk.addEventListener('change', ()=>{
+          const m = loadChecks();
+          m[key] = chk.checked;
+          saveChecks(m);
+        });
+        row.appendChild(chk);
+        roadmapEl.appendChild(row);
+      });
+      roadmapMeta.textContent = `${steps.length} Schritte`;
+    }
+
+    async function generateRoadmapFromServer(source){
+      // source: {text} oder {filename} (Server erzeugt in /upload die Roadmap)
+      // Hier nur Fallback: frage /roadmap, wenn kein Upload-Kontext
+      const res = await fetch('/roadmap', {
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify(source)
+      });
+      const data = await res.json();
+      const steps = data.steps || [];
+      renderRoadmap(steps);
+    }
+
+    uploadBtn.onclick = async ()=>{
+      const file = fileInput.files[0];
+      if(!file) return;
+      const fd = new FormData();
+      fd.append('file', file);
+      appendMsg('user', `📤 Upload: ${file.name}`);
+      const res = await fetch('/upload', { method:'POST', body: fd });
+      const data = await res.json();
+      if(data.error){ appendMsg('bot', `Fehler: ${data.error}`); return; }
+
+      currentDocKey = data.filename || file.name;
+      fileStatus.textContent = currentDocKey;
+      appendMsg('bot', `✅ verarbeitet: ${currentDocKey} (${data.chars} Zeichen)`);
+
+      // Roadmap aus Upload-Antwort übernehmen, falls vorhanden
+      if(Array.isArray(data.roadmap)){
+        renderRoadmap(data.roadmap);
+      }else{
+        // Fallback: neu generieren
+        await generateRoadmapFromServer({ filename: currentDocKey });
+      }
+    };
+
+    summarizeBtn.onclick = async ()=>{
+      // Roadmap auf Basis der letzten Unterhaltung oder letztem Dokument
+      if(currentDocKey){
+        await generateRoadmapFromServer({ filename: currentDocKey });
+      }else{
+        // ohne Datei: nimm letzten Chatprompt als Quelle
+        const lastUser = [...document.querySelectorAll('.msg.user')].pop();
+        const seed = lastUser ? lastUser.textContent.replace(/^Du:\s*/, '') : 'Allgemeine Lernziele';
+        await generateRoadmapFromServer({ text: seed });
+      }
+    };
+
+    sendBtn.onclick = async ()=>{
+      const msg = userInput.value.trim();
+      if(!msg) return;
+      appendMsg('user', msg);
+      userInput.value = '';
+      const res = await fetch('/chat', {
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ prompt: msg })
+      });
+      const data = await res.json();
+      appendMsg('bot', data.response || '(keine Antwort)');
+    };
+
+    clearChecksBtn.onclick = ()=>{
+      saveChecks({});
+      // neu rendern um Haken optisch zu entfernen
+      const items = roadmapEl.querySelectorAll('.check');
+      items.forEach(i=> i.checked = false);
+    };
+
+    // Erst-Render: leere Roadmap
+    renderRoadmap([]);
+  </script>
+</body>
+</html>

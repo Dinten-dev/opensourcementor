@@ -1,0 +1,38 @@
+version: '3.8'
+
+services:
+  mentor-bot:
+    build:
+      context: .
+      dockerfile: Containerfile
+    container_name: mentor-bot
+    ports:
+      - "8000:8000"
+    environment:
+      LITEMAAS_BASE_URL: ${LITEMAAS_BASE_URL:-http://litemaas:8000}
+      LITEMAAS_API_KEY: ${LITEMAAS_API_KEY:-dev-key}
+      LITEMAAS_MODEL: ${LITEMAAS_MODEL:-Llama-4-Scout-17B}
+      UPLOAD_DIR: /tmp/mentor_bot_uploads
+      PORT: 8000
+    volumes:
+      - mentor_bot_uploads:/tmp/mentor_bot_uploads
+    networks:
+      - mentor_network
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.mentor-bot.rule=Host(`${TEAM_SUBDOMAIN}.${HOST_SUFFIX}`)"
+      - "traefik.http.routers.mentor-bot.entrypoints=web"
+      - "traefik.http.services.mentor-bot.loadbalancer.server.port=8000"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+volumes:
+  mentor_bot_uploads:
+
+networks:
+  mentor_network:
+    driver: bridge

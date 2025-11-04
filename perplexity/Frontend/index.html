@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Open Source Mentor Bot</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <div class="header-content">
+                <h1>🧭 Open Source Mentor Bot</h1>
+                <p>Your guide to open source collaboration and Red Hat values</p>
+            </div>
+            <button id="toggleTheme" class="theme-toggle">🌙</button>
+        </header>
+
+        <main class="main-content">
+            <div class="sidebar">
+                <section class="knowledge-section">
+                    <h2>📚 Knowledge Base</h2>
+                    <div class="upload-area" id="uploadArea">
+                        <svg class="upload-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                            <polyline points="17 8 12 3 7 8"></polyline>
+                            <line x1="12" y1="3" x2="12" y2="15"></line>
+                        </svg>
+                        <p>Drop files here or click to upload</p>
+                        <small>Supported: PDF, TXT, MD, DOCX (max 10MB each)</small>
+                        <input type="file" id="fileInput" multiple accept=".pdf,.txt,.md,.docx" hidden>
+                    </div>
+
+                    <div id="uploadProgress" class="upload-progress" style="display: none;">
+                        <div class="progress-bar">
+                            <div id="progressFill" class="progress-fill"></div>
+                        </div>
+                        <p id="progressText">Uploading and vectorizing...</p>
+                    </div>
+
+                    <div id="filesList" class="files-list">
+                        <h3>Uploaded Files</h3>
+                        <div id="filesContainer" class="files-container">
+                            <p class="empty-state">No files uploaded yet</p>
+                        </div>
+                    </div>
+
+                    <div id="vectorStats" class="stats-panel" style="display: none;">
+                        <h3>Vectorization Stats</h3>
+                        <div class="stat-item">
+                            <span class="stat-label">Total Files:</span>
+                            <span id="statFiles" class="stat-value">0</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">Documents:</span>
+                            <span id="statDocs" class="stat-value">0</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">Total Chunks:</span>
+                            <span id="statChunks" class="stat-value">0</span>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <div class="chat-container">
+                <div id="chatMessages" class="chat-messages">
+                    <div class="message bot-message">
+                        <div class="message-avatar">🤖</div>
+                        <div class="message-content">
+                            <p>Welcome to the Open Source Mentor Bot! I'm here to help you learn about open source collaboration, Red Hat values, and best practices.</p>
+                            <p>Upload some documentation files to get started, then ask me anything about getting involved in open source projects.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="chat-input-area">
+                    <div class="input-wrapper">
+                        <input 
+                            type="text" 
+                            id="chatInput" 
+                            placeholder="Ask me about open source..."
+                            autocomplete="off"
+                        >
+                        <button id="sendBtn" class="send-btn">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <line x1="22" y1="2" x2="11" y2="13"></line>
+                                <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                            </svg>
+                        </button>
+                    </div>
+                    <div id="responseStatus" class="response-status"></div>
+                </div>
+            </div>
+        </main>
+
+        <footer class="footer">
+            <p>Open Source Mentor Bot | Powered by LiteMAAS & Red Hat Values</p>
+        </footer>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
